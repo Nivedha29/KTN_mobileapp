@@ -1,0 +1,68 @@
+import { useState, useEffect } from "react";
+import Icon from "../data/icons.jsx";
+import Mascot from "../components/Mascot.jsx";
+import SectionTitle from "../components/SectionTitle.jsx";
+import { TT_ORDER, TT, DAYCOL } from "../data/content";
+import * as store from "../lib/store";
+
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+export default function Classes({ grade, onGrade }) {
+  const [extra, setExtra] = useState([]);
+  useEffect(() => {
+    if (grade === "Extra Classes") { setExtra([]); return; }
+    store.listTimetableExtra(grade).then(setExtra).catch(() => setExtra([]));
+  }, [grade]);
+  // Public page shows the timetable only — never the live class link. Students
+  // get the "Join class" button inside their own portal after signing in.
+  const rows = extra.length
+    ? extra.map((r) => ({ subject: r.subject, teacher: r.teacher, day: r.day, time: r.time }))
+    : (TT[grade] || []).map((r) => ({ subject: r[0], teacher: r[1], day: r[2], time: r[3] }));
+  const today = DAYS[new Date().getDay()];
+
+  return (
+    <>
+      <SectionTitle eyebrow="Timetable" title="Class schedule" />
+      <p className="para" style={{ margin: "-6px 0 14px" }}>
+        All classes are held online in the evenings (Korea time). Pick a grade to see its weekly schedule.
+      </p>
+      <div className="seg">
+        {TT_ORDER.map((g) => (
+          <button key={g} className={grade === g ? "on" : ""} onClick={() => onGrade(g)}>{g}</button>
+        ))}
+      </div>
+      <div style={{ marginTop: 14 }}>
+        {rows.length === 0 ? (
+          <div className="card" style={{ padding: 22, textAlign: "center", color: "var(--inkSoft)", fontSize: 14 }}>
+            <Mascot size={70} style={{ margin: "0 auto 6px" }} />
+            <div>No classes listed for {grade} yet.</div>
+          </div>
+        ) : rows.map((row, i) => {
+          const col = DAYCOL[row.day] || "#2F6BFF";
+          const isToday = row.day === today;
+          return (
+            <div key={i} className="card" style={{ padding: "14px 15px", marginBottom: 10, borderColor: isToday ? "var(--azure)" : "var(--line)", boxShadow: isToday ? "0 6px 18px -10px rgba(47,107,255,.4)" : undefined }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                    <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 15, fontWeight: 700, color: "var(--ink)" }}>{row.subject}</span>
+                    {isToday && <span style={{ fontSize: 10, fontWeight: 800, color: "#fff", background: "var(--azure)", padding: "2px 8px", borderRadius: 999 }}>TODAY</span>}
+                  </div>
+                </div>
+                <div style={{ textAlign: "right", flexShrink: 0 }}>
+                  <span style={{ display: "inline-block", fontSize: 11.5, fontWeight: 800, color: "#fff", background: col, padding: "3px 10px", borderRadius: 999 }}>{row.day}</span>
+                  <div style={{ fontSize: 12, color: "var(--inkSoft)", fontWeight: 600, marginTop: 4, whiteSpace: "nowrap" }}>{row.time}</div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="card" style={{ marginTop: 14, background: "var(--tintBlue)", border: "none", padding: "12px 14px", display: "flex", alignItems: "center", gap: 10, color: "#1B327E", fontSize: 12.5, fontWeight: 600 }}>
+        <Icon name="globe" size={16} color="#2F6BFF" />
+        <span>Students join their live classes from the <b>student portal</b> after logging in — the class link is private to enrolled students.</span>
+      </div>
+      <div style={{ height: 8 }} />
+    </>
+  );
+}
